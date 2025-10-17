@@ -2,6 +2,8 @@ using Battler2D.Configs;
 using Battler2D.Views;
 using Cysharp.Threading.Tasks;
 using System.Collections.Generic;
+using System.Linq;
+using UnityEngine;
 using Utils;
 
 namespace Battler2D
@@ -21,6 +23,7 @@ namespace Battler2D
 
         private List<Unit> _enemyUnits = new List<Unit>();
         private List<Unit> _playerUnits = new List<Unit>();
+        private bool _battleInProgress = false;
 
         public Game(GameConfig config, IGameView view) => Init(config, view);
         public void Init(GameConfig config, IGameView view)
@@ -35,16 +38,90 @@ namespace Battler2D
 
         private async void Play()
         {             
-            //Init player            
             _playerSquad = await _view.InitSquad(_playerSquad);
             PlaceSquad(_playerSquad, _playerUnits, false);
-
-            //Init enemy            
+            
             _enemySquad.Formation[_config.RowCount / 2, _config.ColumnCount - 1] = _config.Units[UnityEngine.Random.Range(0, _config.Units.Count)].ID;
             PlaceSquad(_enemySquad, _enemyUnits, true);
+
+            _battleInProgress = true;
+            AssignTargets();
+                         
             await Timer();
+
+            _battleInProgress = false;
             ClearFields();
             Play();
+        }
+
+        public void Update(float deltaTime)
+        {
+            if (!_battleInProgress) return;
+
+            foreach (var unit in _playerUnits)
+            {
+                if (unit.IsAlive)
+                    unit.Update(deltaTime);
+            }
+
+            foreach (var unit in _enemyUnits)
+            {
+                if (unit.IsAlive)
+                    unit.Update(deltaTime);
+            }
+
+            foreach (var unit in _playerUnits)
+            {
+                if (unit.IsAlive && unit.State == UnitState.Idle)
+                {
+                    AssignTarget(unit, _enemyUnits);
+                }
+            }
+
+            foreach (var unit in _enemyUnits)
+            {
+                if (unit.IsAlive && unit.State == UnitState.Idle)
+                {
+                    AssignTarget(unit, _playerUnits);
+                }
+            }
+        }
+
+        private void AssignTargets()
+        {
+            foreach (var unit in _playerUnits)
+            {
+                AssignTarget(unit, _enemyUnits);
+            }
+
+            foreach (var unit in _enemyUnits)
+            {
+                AssignTarget(unit, _playerUnits);
+            }
+        }
+
+        private void AssignTarget(Unit unit, List<Unit> enemies)
+        {
+            var aliveEnemies = enemies.Where(e => e.IsAlive).ToList();
+            if (aliveEnemies.Count == 0) return;
+
+            Unit closestEnemy = null;
+            float minDistance = float.MaxValue;
+
+            foreach (var enemy in aliveEnemies)
+            {
+                float distance = Vector3.Distance(unit.Position, enemy.Position);
+                if (distance < minDistance)
+                {
+                    minDistance = distance;
+                    closestEnemy = enemy;
+                }
+            }
+
+            if (closestEnemy != null)
+            {
+                unit.SetTarget(closestEnemy);
+            }
         }
 
         private async UniTask Timer()
@@ -54,7 +131,16 @@ namespace Battler2D
             {
                 _view.SetTime(time);
                 time -= 1.0f;                
-                await UniTask.WaitForSeconds(1f);                
+                await UniTask.WaitForSeconds(1f);
+
+                var playerHasUnits = _playerUnits.Any(u => u.IsAlive);
+                var enemyHasUnits = _enemyUnits.Any(u => u.IsAlive);
+
+                if (!playerHasUnits || !enemyHasUnits)
+                {
+                    await UniTask.WaitForSeconds(2f);
+                    break;
+                }
             }
         }
 
@@ -68,23 +154,23 @@ namespace Battler2D
 
                     var unitConfig = _config.GetUnitByID(squad.Formation[r, c]);
                     var unitView = _view.AddUnit(unitConfig, isEnemy, r, c);
-                    units.Add(new Unit(unitConfig, unitView));                    
+                    units.Add(new Unit(unitConfig, unitView, isEnemy));                    
                 }
             }
         }
 
         private void ClearFields()
         {
-            for (var i = _enemyUnits.Count - 1; i >= 0; i--) 
-            {
-                _enemyUnits[i].Clear();
-                _enemyUnits.RemoveAt(i);
-            }
+            ClearField(_enemyUnits);
+            ClearField(_playerUnits);
+        }
 
-            for (var i = _playerUnits.Count - 1; i >= 0; i--)
+        private void ClearField(List<Unit> units)
+        {
+            for (var i = units.Count - 1; i >= 0; i--)
             {
-                _playerUnits[i].Clear();
-                _playerUnits.RemoveAt(i);
+                units[i].Clear();
+                units.RemoveAt(i);
             }
         }
     }

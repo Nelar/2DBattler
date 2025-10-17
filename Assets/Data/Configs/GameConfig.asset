@@ -14,6 +14,6 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::Battler2D.Configs.GameConfig
   _rowCount: 11
   _columnCount: 8
-  _roundTime: 10
+  _roundTime: 30
   _units:
   - {fileID: 11400000, guid: 01c125e823db8194ba8d56ae4be9dc98, type: 2}

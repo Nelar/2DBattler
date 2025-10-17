@@ -25,10 +25,20 @@ namespace Battler2D.Views
         [SerializeField]
         private TMP_Text _time;
 
+        private Game _game;
+
         private void Awake()
         {
-            var game = new Game(_gameConfig, this);
-            ServiceLocator.Instance.Register(game);
+            _game = new Game(_gameConfig, this);
+            ServiceLocator.Instance.Register(_game);
+        }
+
+        private void Update()
+        {
+            if (_game != null)
+            {
+                _game.Update(Time.deltaTime);
+            }
         }
 
         public async UniTask<Squad> InitSquad(Squad squad) => await _uiFormation.Show(squad);
