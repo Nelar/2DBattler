@@ -1,6 +1,7 @@
 using Battler2D.Configs;
 using Battler2D.UI;
 using Cysharp.Threading.Tasks;
+using TMPro;
 using UnityEngine;
 using Utils;
 
@@ -21,6 +22,8 @@ namespace Battler2D.Views
         private Transform _enemy;
         [SerializeField]
         private UIFormationWindow _uiFormation;
+        [SerializeField]
+        private TMP_Text _time;
 
         private void Awake()
         {
@@ -29,10 +32,10 @@ namespace Battler2D.Views
         }
 
         public async UniTask<Squad> InitSquad(Squad squad) => await _uiFormation.Show(squad);
-        public UnitView AddUnit(UnitView prefab, bool isEnemy, int row, int column)
+        public UnitView AddUnit(UnitConfig config, bool isEnemy, int row, int column)
         {
             var parent = isEnemy ? _enemy : _player;
-            var instance = Instantiate(prefab, parent.parent);
+            var instance = Instantiate(config.Prefab, parent.parent);
             var offset = ((row % 2 == 0) ? 0f : -1f)*_rowOffset/2.0f;
 
             var posX = parent.transform.localPosition.x + (column * _rowOffset + offset) * (isEnemy ? -1f : 1f);
@@ -41,5 +44,7 @@ namespace Battler2D.Views
             instance.transform.localScale = new Vector3(isEnemy ? 1f : -1f, 1f, 1f);
             return instance;
         }
+
+        public void SetTime(float time) => _time.text = $"{time:00}";
     }
 }

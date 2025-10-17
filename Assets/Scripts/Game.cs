@@ -9,7 +9,8 @@ namespace Battler2D
     public interface IGameView
     {
         public UniTask<Squad> InitSquad(Squad squad);
-        public UnitView AddUnit(UnitView prefab, bool isEnemy, int row, int column);
+        public UnitView AddUnit(UnitConfig prefab, bool isEnemy, int row, int column);
+        public void SetTime(float time);
     }
     public class Game : IService
     {
@@ -26,21 +27,35 @@ namespace Battler2D
         {
             ServiceLocator.Instance.Register(config);
             _config = config;
-            _view = view;            
+            _view = view;
+            _playerSquad = new Squad(_config.RowCount, _config.ColumnCount);
+            _enemySquad = new Squad(_config.RowCount, _config.ColumnCount);
             Play();
         }
 
-        private async void Play() 
+        private async void Play()
         {             
-            //Init player
-            _playerSquad = new Squad(_config.RowCount, _config.ColumnCount);
+            //Init player            
             _playerSquad = await _view.InitSquad(_playerSquad);
             PlaceSquad(_playerSquad, _playerUnits, false);
 
-            //Init enemy
-            _enemySquad = new Squad(_config.RowCount, _config.ColumnCount);
-            _enemySquad.Formation[0, _config.ColumnCount / 2] = _config.Units[UnityEngine.Random.Range(0, _config.Units.Count)].ID;
+            //Init enemy            
+            _enemySquad.Formation[_config.RowCount / 2, _config.ColumnCount - 1] = _config.Units[UnityEngine.Random.Range(0, _config.Units.Count)].ID;
             PlaceSquad(_enemySquad, _enemyUnits, true);
+            await Timer();
+            ClearFields();
+            Play();
+        }
+
+        private async UniTask Timer()
+        {
+            var time = _config.RoundTime;
+            while (time > 0.0f) 
+            {
+                _view.SetTime(time);
+                time -= 1.0f;                
+                await UniTask.WaitForSeconds(1f);                
+            }
         }
 
         private void PlaceSquad(Squad squad, List<Unit> units, bool isEnemy)
@@ -52,9 +67,24 @@ namespace Battler2D
                     if (squad.Formation[r, c] < 0) continue;
 
                     var unitConfig = _config.GetUnitByID(squad.Formation[r, c]);
-                    var unitView = _view.AddUnit(unitConfig.Prefab, isEnemy, r, c);
+                    var unitView = _view.AddUnit(unitConfig, isEnemy, r, c);
                     units.Add(new Unit(unitConfig, unitView));                    
                 }
+            }
+        }
+
+        private void ClearFields()
+        {
+            for (var i = _enemyUnits.Count - 1; i >= 0; i--) 
+            {
+                _enemyUnits[i].Clear();
+                _enemyUnits.RemoveAt(i);
+            }
+
+            for (var i = _playerUnits.Count - 1; i >= 0; i--)
+            {
+                _playerUnits[i].Clear();
+                _playerUnits.RemoveAt(i);
             }
         }
     }

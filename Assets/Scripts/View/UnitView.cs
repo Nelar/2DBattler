@@ -1,3 +1,4 @@
+using Battler2D.Configs;
 using UnityEngine;
 using UnityEngine.UIElements;
 using Utils;
@@ -30,11 +31,19 @@ namespace Battler2D.Views
         [SerializeField]
         private Vector2 _moveOffset;
 
-        public int ID => 1;
+        public int ID { get; private set; }
 
         public void SetSortinOrder(int order)
         {
             _renderer.sortingOrder = order;
+        }
+
+        public void Init(UnitConfig config) => ID = config.ID;
+
+        public void Clear()
+        {
+            gameObject.SetActive(false);
+            Destroy(gameObject);
         }
     }
 }

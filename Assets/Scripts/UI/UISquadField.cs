@@ -1,6 +1,7 @@
 using Battler2D.Configs;
 using Battler2D.Views;
 using System;
+using System.Collections.Generic;
 using UnityEngine;
 using Utils;
 
@@ -19,11 +20,15 @@ namespace Battler2D.UI
 
         private int _countUnits = 0;
 
-        private UnitView _currentUnit;        
+        private UnitView _currentUnit;
+
+        private List<UICell> _cells = new List<UICell>();
 
         public void Init(Squad squad)
-        {           
-            _currentUnit = ServiceLocator.Instance.Get<GameConfig>().Units[0].Prefab;
+        {
+            var unitConfig = ServiceLocator.Instance.Get<GameConfig>().Units[0];
+            _currentUnit = unitConfig.Prefab;
+            _currentUnit.Init(unitConfig);
             _squad = squad;
             
             var rectTransform = GetComponent<RectTransform>();
@@ -50,6 +55,7 @@ namespace Battler2D.UI
                     posX += width + cellOffset;                    
                     instance.OnAdd = () => Add(instance);
                     instance.OnRemove = () => Remove(instance);
+                    _cells.Add(instance);
 
                     if (_squad.Formation[r, c] >= 0)
                     {
@@ -77,6 +83,16 @@ namespace Battler2D.UI
             _squad.Formation[cell.Row, cell.Column] = -1;
             _countUnits--;
             if (_countUnits <= 0) OnReady?.Invoke(false);
+        }
+        
+        public void Clear()
+        {
+            for( var i = _cells.Count - 1; i >= 0; i-- )
+            {
+                _cells[i].gameObject.SetActive(false);
+                Destroy(_cells[i].gameObject);
+                _cells.RemoveAt(i);
+            }
         }
     }
 }

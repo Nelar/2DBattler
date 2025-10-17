@@ -46,9 +46,8 @@ namespace Battler2D.UI
         public bool RemoveUnit()
         {
             if (_unit == null) return false;
-
-            _unit.gameObject.SetActive(false);
-            Destroy(_unit);
+            
+            _unit.Clear();
             _unit = null;
             return true;
         }
