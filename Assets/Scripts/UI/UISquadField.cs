@@ -58,10 +58,7 @@ namespace Battler2D.UI
                     _cells.Add(instance);
 
                     if (_squad.Formation[r, c] >= 0)
-                    {
                         Add(instance);
-                        _countUnits++;
-                    }
                 }
                 posY -= height / 2.0f + cellOffset / 2.0f;
             }
@@ -71,7 +68,8 @@ namespace Battler2D.UI
 
         private void Add(UICell cell)
         {
-            cell.AddUnit(_currentUnit);
+            if (!cell.AddUnit(_currentUnit)) return;
+
             _squad.Formation[cell.Row, cell.Column] = _currentUnit.ID;
             _countUnits++;
             OnReady?.Invoke(true);
@@ -79,7 +77,8 @@ namespace Battler2D.UI
 
         private void Remove(UICell cell)
         {
-            cell.RemoveUnit();
+            if (!cell.RemoveUnit()) return;
+
             _squad.Formation[cell.Row, cell.Column] = -1;
             _countUnits--;
             if (_countUnits <= 0) OnReady?.Invoke(false);
@@ -87,7 +86,8 @@ namespace Battler2D.UI
         
         public void Clear()
         {
-            for( var i = _cells.Count - 1; i >= 0; i-- )
+            _countUnits = 0;
+            for ( var i = _cells.Count - 1; i >= 0; i-- )
             {
                 _cells[i].gameObject.SetActive(false);
                 Destroy(_cells[i].gameObject);

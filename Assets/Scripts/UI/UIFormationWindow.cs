@@ -12,14 +12,14 @@ namespace Battler2D.UI
         private Button _continueBtn;
 
         private void Awake()
-        {
-            _continueBtn.gameObject.SetActive(false);            
+        {                    
             _squadField.OnReady = isReady=> _continueBtn.gameObject.SetActive(isReady);
         }
 
         public async UniTask<Squad> Show(Squad squad)
         {
             var isContinue = false;
+            _continueBtn.gameObject.SetActive(false);            
             gameObject.SetActive(true);
             _continueBtn.onClick.AddListener(() => isContinue = true);            
             _squadField.Init(squad);
